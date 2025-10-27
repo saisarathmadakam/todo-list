@@ -1,60 +1,23 @@
 const api = '/api/todos';
 
-async function fetchTodos() {
-  const res = await fetch(api);
-  return await res.json();
-}
-
-function renderTodos(todos) {
-  const ul = document.getElementById('todoList');
-  ul.innerHTML = '';
-  todos.forEach(t => {
-    const li = document.createElement('li');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = t.done;
-    cb.addEventListener('change', async () => {
-      await fetch(`${api}/${t.id}`, {
-        method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ done: cb.checked })
-      });
-      load();
-    });
-
-    const span = document.createElement('span');
-    span.textContent = t.text;
-    if (t.done) span.classList.add('done');
-
-    const del = document.createElement('button');
-    del.textContent = 'Delete';
-    del.addEventListener('click', async () => {
-      await fetch(`${api}/${t.id}`, { method: 'DELETE' });
-      load();
-    });
-
-    li.append(cb, span, del);
-    ul.appendChild(li);
-  });
-}
-
 async function load() {
-  const todos = await fetchTodos();
-  renderTodos(todos);
+  const res = await fetch(api), data = await res.json();
+  list.innerHTML = data.map(d => 
+    `<li>${d.text} <button onclick="del(${d.id})">Delete</button></li>`
+  ).join('');
 }
 
-document.getElementById('todoForm').addEventListener('submit', async e => {
+f.onsubmit = async e => {
   e.preventDefault();
-  const input = document.getElementById('todoInput');
-  const text = input.value.trim();
+  const text = t.value.trim();
   if (!text) return;
-  await fetch(api, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ text })
-  });
-  input.value = '';
+  await fetch(api, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
+  t.value = ''; load();
+};
+
+async function del(id) {
+  await fetch(api + '/' + id, { method: 'DELETE' });
   load();
-});
+}
 
 load();
